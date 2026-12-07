@@ -1,0 +1,43 @@
+name: Compila APK
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.10.2"
+
+      - name: Compila
+        run: gradle assembleDebug --no-daemon
+
+      - name: Prepara il file
+        run: cp app/build/outputs/apk/debug/app-debug.apk DrivePal.apk
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: DrivePal
+          path: DrivePal.apk
+
+      - name: Pubblica tra le Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: >
+          gh release create "v${{ github.run_number }}" DrivePal.apk
+          --title "Drive Pal v${{ github.run_number }}"
+          --notes "Scarica DrivePal.apk dal telefono e toccalo per installarlo."
